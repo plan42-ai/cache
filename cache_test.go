@@ -109,3 +109,35 @@ func TestCreateIfNotPresentWithTTL(t *testing.T) {
 		_ = c.Close()
 	})
 }
+func TestSet(t *testing.T) {
+	c := NewCacheWithTTL[string, int](50 * time.Millisecond)
+	t.Cleanup(func() { _ = c.Close() })
+
+	c.Set("a", 1)
+	value, ok := c.GetCachedValue("a")
+	if !ok || value != 1 {
+		t.Fatalf("expected 1, got ok=%v value=%d", ok, value)
+	}
+
+	// Overwrite resets the TTL.
+	time.Sleep(30 * time.Millisecond)
+	c.Set("a", 2)
+
+	value, ok = c.GetCachedValue("a")
+	if !ok || value != 2 {
+		t.Fatalf("expected 2 after overwrite, got ok=%v value=%d", ok, value)
+	}
+
+	// The TTL was reset by Set, so after another 30ms (60ms total) the
+	// entry should still be alive (TTL is 50ms from the second Set).
+	time.Sleep(30 * time.Millisecond)
+	if _, ok := c.GetCachedValue("a"); !ok {
+		t.Fatalf("expected key to survive after TTL reset")
+	}
+
+	// After the full TTL from the last Set it should expire.
+	time.Sleep(30 * time.Millisecond)
+	if _, ok := c.GetCachedValue("a"); ok {
+		t.Fatalf("expected key to expire after TTL")
+	}
+}
