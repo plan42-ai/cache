@@ -99,16 +99,6 @@ func (c *Cache[K, V]) Close() error {
 	return nil
 }
 
-// Set inserts or replaces the value for the given key. If a default TTL is
-// configured on the cache it will be applied (resetting the eviction timer
-// for an existing key).
-func (c *Cache[K, V]) Set(key K, value V) {
-	c.mux.Lock()
-	defer c.mux.Unlock()
-	c.data[key] = value
-	c.scheduleEviction(key, c.ttl)
-}
-
 func (c *Cache[K, V]) createIfNotPresentWithTTL(key K, ttl *time.Duration, f func() V) V {
 	c.mux.Lock()
 	defer c.mux.Unlock()
